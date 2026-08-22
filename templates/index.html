@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Simulated IoT Temperature & Humidity Monitor</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#0f172a; color:#e2e8f0; margin:0; padding:2rem; }
+  h1 { color:#38bdf8; }
+  .cards { display:flex; gap:1.5rem; margin:1.5rem 0; }
+  .card { background:#1e293b; border-radius:12px; padding:1.5rem 2rem; flex:1; text-align:center; }
+  .card h2 { margin:0; font-size:2.5rem; }
+  .card p { color:#94a3b8; margin:0.3rem 0 0; }
+  table { width:100%; border-collapse:collapse; margin-top:1rem; background:#1e293b; border-radius:8px; overflow:hidden;}
+  th, td { padding:0.6rem 1rem; text-align:left; border-bottom:1px solid #334155; }
+  th { background:#0369a1; }
+  #status { color:#4ade80; font-size:0.9rem; }
+</style>
+</head>
+<body>
+  <h1>🌡️ Simulated IoT Temperature & Humidity Monitor</h1>
+  <p id="status">Device: -- | Last updated: --</p>
+
+  <div class="cards">
+    <div class="card">
+      <h2 id="temp">--</h2>
+      <p>Temperature (°C)</p>
+    </div>
+    <div class="card">
+      <h2 id="hum">--</h2>
+      <p>Humidity (%)</p>
+    </div>
+  </div>
+
+  <h3>Recent History</h3>
+  <table>
+    <thead><tr><th>Timestamp</th><th>Temp (°C)</th><th>Humidity (%)</th></tr></thead>
+    <tbody id="history-body"></tbody>
+  </table>
+
+<script>
+async function refresh() {
+  try {
+    const latest = await (await fetch('/api/latest')).json();
+    if (latest && latest.temperature !== undefined) {
+      document.getElementById('temp').textContent = latest.temperature;
+      document.getElementById('hum').textContent = latest.humidity;
+      document.getElementById('status').textContent =
+        `Device: ${latest.device_id} | Last updated: ${latest.timestamp}`;
+    }
+    const history = await (await fetch('/api/history')).json();
+    const body = document.getElementById('history-body');
+    body.innerHTML = '';
+    history.slice().reverse().forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.timestamp}</td><td>${r.temperature}</td><td>${r.humidity}</td>`;
+      body.appendChild(tr);
+    });
+  } catch (e) { console.error(e); }
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
